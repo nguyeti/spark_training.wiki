@@ -28,8 +28,46 @@ val linesWithFriday = lines.first()
 There are 2 ways of creating an RDD:
 1. parallelizing a collection in the driver program
 The easiest way to create an RDD is to take an existing collection in your program and pass it to SparkContext's parallelize method. A SparkContext object represents a connection to a computing cluster.
+
 ```
 val inputIntegers = List(1, 2, 3)
 val integerRdd = sc.parallelize(inputIntegers)
 ```
-2. loading an externa dataset 
+
+All the elements in the collection will then be copied to form a distributed dataset that can be operated on in parallel. This is very handy because you can create a RDD with little effort. However, it is not practical in real life scenarios with large dataset because it requires the entire dataset to fit in memory of the driver machine before you can distribute them across your cluster. In a lot of cases, the scale of the dataset we are dealing with is terabyte which definitely won't fit into the memory of a single machine.
+2. loading an external dataset 
+Where does the data come from? It can simply come from a text file as we have seen in the above example. We can load RDDs from the external storage by calling textFile method on SparkContext.
+
+```
+val sc = new SparkContext(conf)
+val lines = sc.textFile("textFile.txt")
+``` 
+
+The external storage is usually a distributed file system such as Amazon S3 or HDFS. There are other data sources which can be integrated with Spark and used to create RDDs including JDBC, Cassandra, Elastisearch, etc
+
+# Map and Filter transformation in Apache Spark
+## Transformations
+Transformations are operations on RDDs which will return a new RDD instead of mutating the existing input RDD. The two most common transformations are filter and map. 
+### filter()
+* Takes in a function and returns an RDD formed by selecting those elements which pass the filter function
+* Can be used to remove some invalid rows to clean up the input RDD or just get a subset of the input RDD based on the filter function
+
+```
+val cleanedLines = lines.filter(line => !line.isEmpty)
+```
+
+### map()
+* Takes in a function and passes each element in the input RDD through the function, with the result of the function being the new value of each element in the resulting RDD. 
+* The map() transformation is versatile and can do a lot of things. It can be used to make HTTP requests to each URL in the input RDD, or it can be used to calculate the square root of each number.
+
+```
+val urls = sc.textFile("urls.txt")
+urls.map(url => makeHttpRequest(url))
+```
+* The return type of the map function is not necessary the same as its input type
+
+```
+val lines = sc.textFile("text.txt")
+val lengths = lines.map(line => line.length)
+```
+
