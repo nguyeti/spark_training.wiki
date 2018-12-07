@@ -72,3 +72,7 @@ val lengths = lines.map(line => line.length)
 ```
 ### flatMap()
 Sometimes we want to produce multiple elements from each input element, this is were flatMap comes in handy. As with map, the function we provide to flatMap is called individually for each element of our input RDD. Instead of returning a single element for each input element, a `TraversableOnce` with our return values is returned. `TraversableOnce` is an interface that abstracts away how you handle iterators and traversables. Your code can receive an iterator or a traversable and handle them exactly the same way. To simplify, you can think of a `TraversableOnce` as a list or a sequence. In the end, rather than producing an RDD of `TraversableOnce`, the flatMap transformation returns an RDD containing the elements from all the `TraversableOnce`.
+
+flatMap vs map
+* map: if you have 1 to 1 relationship between the rows of the input data and the rows of the RDD you are creating
+* flatMap: if you have 1 to many relationship between the rows of the input data and the rows of the RDD you are creating
