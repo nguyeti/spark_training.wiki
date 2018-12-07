@@ -70,4 +70,5 @@ urls.map(url => makeHttpRequest(url))
 val lines = sc.textFile("text.txt")
 val lengths = lines.map(line => line.length)
 ```
-
+### flatMap()
+Sometimes we want to produce multiple elements from each input element, this is were flatMap comes in handy. As with map, the function we provide to flatMap is called individually for each element of our input RDD. Instead of returning a single element for each input element, a `TraversableOnce` with our return values is returned.
