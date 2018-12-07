@@ -76,3 +76,5 @@ Sometimes we want to produce multiple elements from each input element, this is 
 flatMap vs map
 * map: if you have 1 to 1 relationship between the rows of the input data and the rows of the RDD you are creating
 * flatMap: if you have 1 to many relationship between the rows of the input data and the rows of the RDD you are creating
+
+### Set
