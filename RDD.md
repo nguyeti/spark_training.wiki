@@ -78,3 +78,8 @@ flatMap vs map
 * flatMap: if you have 1 to many relationship between the rows of the input data and the rows of the RDD you are creating
 
 ### Set
+RDD supports many of the operations of mathematical sets. 
+### ### Set operations which are performed on one RDD:
+* The `sample` operation will create a random sample from an RDD. Useful for testing purpose, when you want to test a subset of a big dataset locally. 
+
+* The `distinct` transformation returns the distinct rows from the input RDD. This transformation is expensive because it requires shuffling all the data across partitions to ensure that we receive only one copy of each element.
