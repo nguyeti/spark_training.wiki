@@ -78,8 +78,65 @@ flatMap vs map
 * flatMap: if you have 1 to many relationship between the rows of the input data and the rows of the RDD you are creating
 
 ### Set
-RDD supports many of the operations of mathematical sets. 
-### ### Set operations which are performed on one RDD:
+RDD supports many of the operations of mathematical sets.
+ 
+### ### Set operations which are performed on **one** RDD:
 * The `sample` operation will create a random sample from an RDD. Useful for testing purpose, when you want to test a subset of a big dataset locally. 
 
-* The `distinct` transformation returns the distinct rows from the input RDD. This transformation is expensive because it requires shuffling all the data across partitions to ensure that we receive only one copy of each element.
+* The `distinct` transformation returns the distinct rows from the input RDD. This transformation is **expensive** because it requires shuffling all the data across partitions to ensure that we receive only one copy of each element.
+
+### ### Set operations which are performed on **two** RDDs and produce **one** resulting RDD:
+The two RDDs involved in the following operations have to be of the same type. 
+
+* union
+```
+  /**
+   * Return the union of this RDD and another one. Any identical elements will appear multiple
+   * times (use `.distinct()` to eliminate them).
+   */
+  def union(other: RDD[T]): RDD[T] = withScope {
+    sc.union(this, other)
+  }
+```
+* intersection
+```
+/**
+   * Return the intersection of this RDD and another one. The output will not contain any duplicate
+   * elements, even if the input RDDs did.
+   *
+   * @note This method performs a shuffle internally.
+   */
+  def intersection(other: RDD[T]): RDD[T] = withScope {
+    this.map(v => (v, null)).cogroup(other.map(v => (v, null)))
+        .filter { case (_, (leftGroup, rightGroup)) => leftGroup.nonEmpty && rightGroup.nonEmpty }
+        .keys
+  }
+```
+`intersection` operation is quite expensive since it requires shuffling all the data across partitions to identify common elements.
+
+* subtract
+```
+/**
+   * Return an RDD with the elements from `this` that are not in `other`.
+   *
+   * Uses `this` partitioner/partition size, because even if `other` is huge, the resulting
+   * RDD will be &lt;= us.
+   */
+  def subtract(other: RDD[T]): RDD[T] = withScope {
+    subtract(other, partitioner.getOrElse(new HashPartitioner(partitions.length)))
+  }
+```
+`subtract` operation is quite expensive since it requires shuffling all the data across partitions to identify common elements.
+
+* cartesian product
+```
+/**
+   * Return the Cartesian product of this RDD and another one, that is, the RDD of all pairs of
+   * elements (a, b) where a is in `this` and b is in `other`.
+   */
+  def cartesian[U: ClassTag](other: RDD[U]): RDD[(T, U)] = withScope {
+    new CartesianRDD(sc, this, other)
+  }
+```
+The cartesian transformation can be very handy if we want to compare the similarity between all possible pairs. E.g we can compute every users rating in each movies. We can also take the cartesian product of an RDD with itself which would be useful if we would like to analyze things like product similarity.
+
