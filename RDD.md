@@ -45,8 +45,7 @@ val lines = sc.textFile("textFile.txt")
 
 The external storage is usually a distributed file system such as Amazon S3 or HDFS. There are other data sources which can be integrated with Spark and used to create RDDs including JDBC, Cassandra, Elastisearch, etc
 
-# Map and Filter transformation in Apache Spark
-## Transformations
+# Transformations in Apache Spark
 Transformations are operations on RDDs which will return a new RDD instead of mutating the existing input RDD. The two most common transformations are filter and map. 
 ### filter()
 * Takes in a function and returns an RDD formed by selecting those elements which pass the filter function
@@ -140,3 +139,36 @@ The two RDDs involved in the following operations have to be of the same type.
 ```
 The cartesian transformation can be very handy if we want to compare the similarity between all possible pairs. E.g we can compute every users rating in each movies. We can also take the cartesian product of an RDD with itself which would be useful if we would like to analyze things like product similarity.
 
+# Actions in Apache Spark
+Actions are the operations which will return a final value to the driver program or persist data to an external storage system. Actions will force the evaluation of the transformations required for the RDD they were called on.
+
+## Common actions in Spark
+
+* collect
+Collect operation retrieves the entire RDD and returns it to the driver program in the form of a regular collection or value. If you have a String RDD, when you call collect action on it, you would get a list of strings. Same applies for other RDD types. After the resulting RDD is returned we can manipulate the results such as iterate over the collection or save it in to disks.
+This is quite useful if your spark program has filtered RDDs down to a relatevely small size and you want to deal with it locally. The entire dataset must fit in memory on a single machine as it all needs to be copied to the driver when the collect action is called. So collect action should NOT be used on large datasets. This operation is widely used in unit tests, to compare the value of our RDD with our expected result, as long as the entire contents of the RDD can fit in memory. 
+
+* count
+If you just want to count how many rows are in an RDD, count operation is a quick way to do that. It would return the count of the elements. 
+
+* countByValue
+`countByValue` will look at unique values in each row of your RDD and return a map of each unique value to its count.
+
+* take(n)
+`Take` action takes n element from an RDD. It can be very useful if you would like to take a peek at the RDD for unit tests and quick debugging.
+`Take` will return n elements from the RDD and it will try to reduce the number of partitions it accesses, so it is possible that the take operation could end up giving us back a biased collection, and it doesn't necessary return the elements in the order we might expect.
+
+* saveAsTextFile
+`saveAsTextFile` can be used to write data out to a distributed storage system such as HDFS or Amazon S3, or even local file system.
+
+* reduce
+```
+/**
+   * Reduces the elements of this RDD using the specified commutative and
+   * associative binary operator.
+   */
+  def reduce(f: (T, T) => T): T
+```
+reduce takes a function that operates on two elements of the type in the input RDD and returns a new element of the same type. It reduces the elements of this RDD using the specified binary function. This function produces the same result when repetitively applied on the same set of RDD data and reduces to a single value. With the reduce operation, we can perform different types of aggregations.
+
+## Important aspects about RDDs
