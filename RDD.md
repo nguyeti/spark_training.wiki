@@ -172,3 +172,72 @@ If you just want to count how many rows are in an RDD, count operation is a quic
 reduce takes a function that operates on two elements of the type in the input RDD and returns a new element of the same type. It reduces the elements of this RDD using the specified binary function. This function produces the same result when repetitively applied on the same set of RDD data and reduces to a single value. With the reduce operation, we can perform different types of aggregations.
 
 ## Important aspects about RDDs
+
+* RDD is distributed: Each RDD is broken into multiple pieces called partitions, and these partitions are divided across the clusters. Let's say your spark cluster has 8 nodes, an RDD can be split into 8 partitions. The number of partitions is configurable and the RDD spread across multiple nodes can be operated on in each node in parallel and independently. This partitioning process is done automatically by Spark, so you don't need to worry about all the details that how your data is partitioned across the cluster.
+
+* RDDs are immutable: They cannot be changed after they are created. Immutability rules out a significant set of potential problems due to updates from multiple threads at once.
+
+* RDDs are resilient: RDDs are a deterministic function of their input. This plus immutability also means the RDDs parts can be recreated at any time. In case of any node in the cluster goes down, Spark can recover the parts of the RDDs from the input and pick up from where it left off. Spark does the heavy lifting for you to make sure that RDDs are fault tolerant. 
+
+## Summary of RDD operations in Spark
+Transformations and actions are different because of the way how Spark computes RDDs. 
+
+Even though new RDDs can be defined any time, they are only computed by Spark in a *lazy fashion*, which is the first time they are used in an ACTION.
+```
+// Nothing would happen when Spark sees textFile() statement.
+val lines = sc.textFile("in/uppercase.text")
+
+// Nothing would happen when Spark sees filter() transformation.
+val linesWithFriday = lines.filter(line => line.startsWith("Friday"))
+
+// Spark only starts loading the uppercase.text file when first() action is called on the linesWithFriday RDD.
+linesWithFriday.first()
+
+// Spark scans the files only until the first line starting with Friday is detected. It doesn't even need to go through the entire file.
+```
+
+Transformations on RDDs are lazily evaluated, meaning that Spark will not begin to execute until it sees an action. Rather than thinking of an RDD as containing specific data, it might be better to think of each RDD as consisting of instructions on how to compute the data that we build up through transformations.
+Spark uses lazy evaluation to reduce the number of passes it has to take over our data by grouping operations together.
+If you are ever confused whether a given function is a transformation or action, remember that transformations return RDDs whereas actions return some other data type.
+
+## Caching and persistence
+One of the most critical Spark capacity which is to save a dataset in memory or a disk across operations for performance optimization. 
+Sometimes we would like to call actions on the same RDD multiple times. If we do this naively, RDDs and all of its dependencies are recomputed each time an action is called on the RDD. This can be very expensive, especially for some iterative algorithms which would call actions on the same dataset many times. 
+
+So, if you want to reuse and RDD in multiple actions, you can also ask Spark to persist by calling the persist() method on the RDD. When you persist an RDD, the first time it is computed in an action, it will be kept in memory across the nodes. This allows future actions to be much faster.
+
+Example:
+```
+val conf = new SparkConf().setAppName("reduce").setMaster("local[*]")
+    val sc = new SparkContext(conf)
+
+    val inputIntegers = List(1, 2, 3, 4, 5)
+    val integerRdd = sc.parallelize(inputIntegers)
+
+    integerRdd.persist(StorageLevel.MEMORY_ONLY)
+
+    integerRdd.reduce((x, y) => x * y) // fisrt action. At this point, parallelize transformation will be 
+    // executed to distribute the RDD from the driver program to the worker threads. Since this RDD is 
+    // persisted; it will kept in memory across the worker thread
+    integerRdd.count() // when call another action on the same rdd. Spark won't parallelize the 
+    // transformation again
+```
+
+There are different Storage level `MEMORY_ONLY`, `MEMORY_AND_DISK`, `MEMORY_ONLY_SER`, `MEMORY_AND_DISK_SER`.
+
+```
+RDD.persist(StorageLevel level)
+RDD.cache() = RDD.persist(MEMORY_ONLY)
+```
+Which storage level we should choose? 
+* Spark's storage levels are meant to provide different trade-offs between memory usage and CPU efficiency.
+* If the RDDs can fit comfortably with the default storage level, `MEMORY_ONLY` is the ideal option. This is the most CPU efficient option, allowing operations on the RDDs to run as fast as possible.
+* if not, try using `MEMORY_ONLY_SER` to make the objects much more space efficient, but still reasonably fast to access.
+* Don't save to disk unless the functions that computed your datasets are expensive, or they filter a significant amount of the data.
+
+What would happen if you attempt to cache too much data to fit in memory?
+* Spark will evict old partitions automatically using a Least Recently Used cache policy
+* For the `MEMORY_ONLY` storage level, spark will re-compute these partitions the next time they are needed
+* For the `MEMORY_AND_DISK` storage level, spark will write the partitions to disk
+* In either case, your spark job won't break even if you ask Spark to cache too much data.
+* Caching unnecessary data can cause Spark to evict useful data and lead to longer re-computation time.
