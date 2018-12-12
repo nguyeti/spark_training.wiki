@@ -1,0 +1,19 @@
+# Spark Master and Slave Architecture
+
+Driver program (SparkContext) -> Worker node (Executor [task(s)] + Cache)
+                              -> Worker node (Executor [task(s)] + Cache)
+                              -> ... 
+
+Spark uses a master/slave architecture. In a typical Spark cluster setup, there are one master node and a number of worker nodes. It has one central coordinator running the master node which is the **driver program** that communicates with many distributed workers which are the **executors**. The driver and each of the executors run in their own java processes. The driver program is the process where the main method runs. 
+For instance, a word count example is a driver program. It converts the user program into tasks and schedules the tasks on the worker nodes. Each driver program execution is called a **job**. The driver is responsible for converting sparks jobs into tasks which can be executed by spark executors. Executors are work node processes in charge of running individual tasks in a given spark job. They are launched at the beginning of a spark application and typically run for the entire lifetime of an application. Once they have run the task, they send the result to the driver program. The driver program access spark through a sparkcontext object which represents a connection to a spark cluster and it can be used to create RDDs and apply RDD operations on the cluster. Driver program controls and coordinates all the operations on an RDD in a spark job.
+
+# Spark components
+* Spark core: the foundation of the project; provides distributed tasks, batching, scheduling exposed through an API centered on the RDD which is spark primary programming abstraction. provides the necessary APIs for manipulating these collections.
+* SparkSQL: spark package designed for working with structured data which is built on top of Spark Core. It provides an SQL like interface for working with structured data.
+* Spark streaming: Running on top of Spark, Spark streaming provides an API for manipulating data streams that closely match the Spark Core's RDD API. It enables powerful interactive and analytical applications across both streaming and historical data while inheriting Spark's ease of use and fault tolerance characteristics. can integrate with many data sources: Twitter, flume, Kafka, HDFS
+* MLLib: Built on top of Spark, MLlib is scalable machine learning library that delivers both highly-quality algorithms and blazing speed. Usable in java, scala and python as part of Spark applications. It consists of common learning algorithms and utilities, including classification, regression, clustering, collaborative filtering and dimensionality reduction, etc.
+* GraphX: A graph computation engine built on top of Spark that enables users to interactively create, transform and reason about graph-structured data at scale. It extends the spark RDD by introducing a new graph abstraction: a directed multigraph with properties attached to each vertex and edge.
+
+Who use Spark and how?
+* Data scientists: identify patterns, trends, risks and opportunities in data. Analyze data with the goal of answering a question or discovering insights. Spark helps data scientists by supporting the entire data science workflow, from data access, ad-hoc analysis and integration to machine learning and visualization. 
+* Data processing application engineers: build application that lever advanced analytics in partnership with the data scientist. General classes of application are moving to spark, including compute intensive application and applications that require input from data streams such as sensors or social data. Spark provides an easy way to parallelize these applications across clusters and hides the complexity of distributed systems programming, network communication and fault tolerance.
